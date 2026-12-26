@@ -832,6 +832,12 @@ svg.gay-toolbar-trail-ball-icon {
   display: none !important;
 }
 
+/* Mobile: hide Obsidian 1.16's editor toolbar (and its spacer) while Gay Toolbar runs (removed on plugin unload). */
+.mobile-toolbar.gay-toolbar-editor-toolbar-suppressed,
+.mobile-toolbar-spacer.gay-toolbar-editor-toolbar-suppressed {
+  display: none !important;
+}
+
 div[style*="position: absolute"] > svg,
 div[style*="position: fixed"] > svg {
   display: block;

@@ -8,11 +8,18 @@ const SHOW_DELAY_MS = 3000;
 const CHAR_DELAY_MS = 28;
 
 /** Current version only — typed out in the avatar popup after an update. */
-export const CURRENT_UPDATE_POPUP_TEXT = `Gay Toolbar 2.3.1:
-* Changing a swipe command no longer resets its icon — icon and command stay on separate controls.`;
+export const CURRENT_UPDATE_POPUP_TEXT = `Gay Toolbar 2.3.2:
+* Hey loves!
+* This release is a hot fix to prevent the new built-in toolbar from interfering Gay Toolbar.
+* The built-in toolbar received some major love tho so I'd suggest trying it out and letting me know (via github comments) what Gay Toolbar could learn from it.
+* iPhone users especially should report any issues.
+* Happy holidays!`;
 
 /** Cumulative release notes (newest first). Prepend each version on release; prior sections stay. */
 export const UPDATE_NOTES_TEXT = `${CURRENT_UPDATE_POPUP_TEXT}
+
+Gay Toolbar 2.3.1:
+* Changing a swipe command no longer resets its icon — icon and command stay on separate controls.
 
 Gay Toolbar 2.3.0:
 * Fixed saved configs — viewing or loading them no longer makes the toolbar disappear (especially with non-US date formats).

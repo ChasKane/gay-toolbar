@@ -65,9 +65,33 @@ export default class GayToolbarPlugin extends Plugin {
   keyboardHideListener: any = null;
   keyboardShowListener: any = null;
   layoutChangeCallback: (() => void) | null = null;
+  mobileToolbarUpdateOriginal: (() => void) | null = null;
 
   hideNavbar() {
     if (!Platform.isMobile) return;
+
+    // Obsidian 1.16 native chrome draws the navbar and the editor toolbar from
+    // their own hidden flags. CSS display:none hides the web copies, which are
+    // already invisible under native chrome, but the native controls stay.
+    // hide() detaches them and sets those flags. The editor toolbar's hide()
+    // shows the navbar again, so hide the navbar after it.
+    const app = this.app as any;
+    // hide() on the editor toolbar always re-shows the navbar, so only call it
+    // while that toolbar is actually visible. Otherwise the DOM observer loops.
+    // hide() also sets isVisible false. Obsidian's toolbar update() shows it
+    // again whenever the keyboard is open and the editor is focused, which is
+    // why the X and the toolbar row came back. The update() wrapper installed
+    // below calls hideNavbar() after each of those updates.
+    if (app.mobileToolbar?.isVisible) {
+      app.mobileToolbar.hide?.();
+    }
+    // While the editor toolbar is hidden, Android redraws the last editing
+    // frame as an empty band if the editor still has focus. Drop that frame.
+    if (app.nativeChrome) {
+      app.nativeChrome.editingFrame = null;
+    }
+    app.mobileToolbar?.buttons?.setHidden?.(true);
+    app.mobileNavbar?.hide?.();
 
     const navbarElement = getActiveDocument().querySelector(
       ".mobile-navbar"
@@ -75,6 +99,12 @@ export default class GayToolbarPlugin extends Plugin {
     if (navbarElement) {
       navbarElement.classList.add("gay-toolbar-navbar-suppressed");
     }
+
+    // Obsidian 1.16 mobile: the editor toolbar sits above the keyboard and is
+    // re-appended to .app-container each time it shows, so re-suppress it here.
+    getActiveDocument()
+      .querySelectorAll(".mobile-toolbar, .mobile-toolbar-spacer")
+      .forEach((el) => el.classList.add("gay-toolbar-editor-toolbar-suppressed"));
   }
 
   setBottomBufferCssValue(value: number) {
@@ -139,6 +169,22 @@ export default class GayToolbarPlugin extends Plugin {
       this.hideNavbar();
     };
     this.app.workspace.on("layout-change", this.layoutChangeCallback);
+
+    // Keyboard-open updates re-show the editor toolbar after we hide it.
+    this.installEditorToolbarGuard();
+  }
+
+  installEditorToolbarGuard() {
+    const toolbar = (this.app as any).mobileToolbar;
+    if (!toolbar || typeof toolbar.update !== "function" || this.mobileToolbarUpdateOriginal) {
+      return;
+    }
+    const original = toolbar.update.bind(toolbar);
+    this.mobileToolbarUpdateOriginal = original;
+    toolbar.update = () => {
+      original();
+      this.hideNavbar();
+    };
   }
 
   async onload() {
@@ -476,6 +522,21 @@ export default class GayToolbarPlugin extends Plugin {
       if (navbarElement) {
         navbarElement.classList.remove("gay-toolbar-navbar-suppressed");
       }
+    }
+    getActiveDocument()
+      .querySelectorAll(".gay-toolbar-editor-toolbar-suppressed")
+      .forEach((el) =>
+        el.classList.remove("gay-toolbar-editor-toolbar-suppressed")
+      );
+    if (Platform.isMobile) {
+      const app = this.app as any;
+      if (this.mobileToolbarUpdateOriginal && app.mobileToolbar) {
+        app.mobileToolbar.update = this.mobileToolbarUpdateOriginal;
+        this.mobileToolbarUpdateOriginal = null;
+      }
+      // Let Obsidian decide whether the editor toolbar should be visible again.
+      app.mobileToolbar?.update?.();
+      app.mobileNavbar?.show?.();
     }
   }
 }
